@@ -797,7 +797,9 @@ export async function runInstall(argv) {
 
 const isMain =
   process.argv[1] !== undefined &&
-  NodePath.resolve(process.argv[1]) === NodeURL.fileURLToPath(import.meta.url);
+  // Node gives this module its real path, so a folder reached through a link must be resolved too.
+  (await NodeFSP.realpath(process.argv[1]).catch(() => null)) ===
+    (await NodeFSP.realpath(NodeURL.fileURLToPath(import.meta.url)));
 
 if (isMain) {
   runInstall(process.argv.slice(2)).catch((error) => {

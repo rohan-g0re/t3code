@@ -369,3 +369,30 @@ NodeTest.test(
     }
   },
 );
+
+NodeTest.test(
+  "runs when started through a linked folder, as macOS temporary folders are",
+  async () => {
+    const root = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "t3-board-link-"));
+    try {
+      const link = NodePath.join(root, "linked");
+      await NodeFSP.symlink(NodePath.dirname(INSTALL_SCRIPT), link, "junction");
+      const res = NodeChildProcess.spawnSync(
+        process.execPath,
+        [
+          NodePath.join(link, "install.mjs"),
+          "--zip",
+          NodePath.join(root, "missing.zip"),
+          "--dir",
+          NodePath.join(root, "out"),
+        ],
+        { encoding: "utf8" },
+      );
+      // A script that did not start would exit 0 and say nothing.
+      NodeAssert.notEqual(res.status, 0);
+      NodeAssert.match(res.stderr, /Error:/);
+    } finally {
+      await NodeFSP.rm(root, { recursive: true, force: true });
+    }
+  },
+);
