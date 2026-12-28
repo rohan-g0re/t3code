@@ -1,8 +1,9 @@
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { EnvironmentId, RunId, ThreadId } from "@t3tools/contracts";
-import { beforeEach, describe, expect, it } from "vite-plus/test";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { useClosedViewStore } from "./closedViewStore";
+import { reopenClosedView } from "./reopenClosedView";
 import {
   hostRightPanel,
   isPreviewFileSurface,
@@ -1068,5 +1069,59 @@ describe("rightPanelStore", () => {
       "diff",
       "file:src/next.ts",
     ]);
+  });
+
+  it("persists, decodes, and reopens the board singleton surface", async () => {
+    const store = useRightPanelStore.getState();
+    store.open(refA, "board");
+    expect(selectThreadRightPanelState(useRightPanelStore.getState().byThreadKey, refA)).toEqual({
+      isOpen: true,
+      activeSurfaceId: "board",
+      surfaces: [{ id: "board", kind: "board" }],
+    });
+
+    await reloadRightPanelStore();
+    expect(selectActiveRightPanelSurface(useRightPanelStore.getState().byThreadKey, refA)).toEqual({
+      id: "board",
+      kind: "board",
+    });
+
+    const migrated = migratePersistedRightPanelState({
+      byThreadKey: {
+        "env-1:thread-A": {
+          isOpen: true,
+          activeSurfaceId: "board",
+          surfaces: [{ id: "board", kind: "board" }],
+        },
+      },
+    });
+    expect(selectThreadRightPanelState(migrated.byThreadKey, refA)).toEqual({
+      isOpen: true,
+      activeSurfaceId: "board",
+      surfaces: [{ id: "board", kind: "board" }],
+    });
+
+    store.closeSurface(refA, "board");
+    expect(selectActiveRightPanel(useRightPanelStore.getState().byThreadKey, refA)).toBeNull();
+    const { storage, name } = useClosedViewStore.persist.getOptions();
+    const savedClosed = await storage!.getItem(name!);
+    await storage!.setItem(name!, { ...savedClosed!, version: 0 });
+    await useClosedViewStore.persist.rehydrate();
+    const [closedEntry] = useClosedViewStore.getState().entries;
+    expect(closedEntry).toMatchObject({
+      kind: "panel-tab",
+      threadRef: refA,
+      surface: { id: "board", kind: "board" },
+    });
+
+    const reopened = await reopenClosedView(closedEntry!, {
+      openPreview: vi.fn(),
+      workspaceAvailable: true,
+    });
+    expect(reopened).toBe(true);
+    expect(selectActiveRightPanelSurface(useRightPanelStore.getState().byThreadKey, refA)).toEqual({
+      id: "board",
+      kind: "board",
+    });
   });
 });

@@ -1,0 +1,119 @@
+# Kanban Board Fork
+
+> **Unofficial personal fork.** This is an unofficial personal fork based on the T3 Code source code. It is not affiliated with, endorsed by, or maintained by T3 Tools, Inc.
+
+## What it is
+
+This fork adds a **Board** surface (shortcut `K`) under **Open a surface** in the right panel. It shows a kanban board of the GitHub issues for the current thread's project.
+
+Only the web frontend (`apps/web`) changes, so you run the stock T3 Code desktop app and load this build via **View → Use Custom Frontend…**.
+
+Cards support:
+
+- Dragging a card to another column, or moving it from the per-card menu (for keyboard and touch).
+- Adding a card (title only) at the top of Backlog, Todo, Doing, or Review.
+- Clicking a card to open the existing issue panel.
+- Refreshing the board on demand.
+
+## Columns and labels
+
+Every issue appears in exactly one column:
+
+| Column      | Rule                            |
+| ----------- | ------------------------------- |
+| **Backlog** | Open, no known `status:*` label |
+| **Todo**    | Open, label `status:todo`       |
+| **Doing**   | Open, label `status:doing`      |
+| **Review**  | Open, label `status:review`     |
+| **Done**    | Closed (status labels ignored)  |
+
+Label matching is case-insensitive. GitHub creates a missing `status:*` label on first use if your account has write access to the repository. If an open issue has more than one `status:*` label, the furthest-right column wins.
+
+## Cards are real GitHub issues
+
+GitHub is the only data store—there is no local board database or repo mapping, which is how all of your machines stay in sync.
+
+Keep in mind:
+
+- **On a fork, the board shows the fork.** Cards are read from and filed in your own repository (`origin`), never the one it was forked from. The board's header names the repository. GitHub turns issues off in new forks; turn them on in the fork's settings.
+- **Only GitHub.** Linear, Jira and other trackers bound to a project are left out.
+- **Public repo = public cards.** Creating or moving a card opens, closes, or labels a public GitHub issue.
+- **Shared repo = visible to colleagues.** Anyone with access to the repository sees every card you add, move, or close.
+
+## Installing on a machine
+
+Works on Windows on ARM, macOS, and Arch Linux with no build toolchain required—only Node 20+ and the GitHub CLI (`gh`).
+
+1. Make sure `gh` is installed and signed in (`gh auth login`).
+2. Install (or update) the latest `board-*` release from your fork repository:
+
+   ```sh
+   node scripts/board/install.mjs --repo <owner>/<repo>
+   ```
+
+   By default this downloads `board-web.zip` and `board-web.zip.sha256` from the newest `board-*` release, verifies the SHA-256 checksum, and installs into `~/.t3-board/web`. You can override the release or folder with `--tag board-0.1.17-1` or `--dir <path>`, or test a local archive with `--zip <file.zip>`.
+
+3. **One-time setup in T3 Code** (once per machine):
+   - Open **View → Use Custom Frontend…** (tap **Alt** on Windows and Linux to show the menu bar).
+   - Paste the installed folder path printed by the script (default `~/.t3-board/web`) and choose **Trust and Use**.
+
+T3 Code remembers the folder and watches `index.html`. Re-running `install.mjs` updates assets first and replaces `index.html` last so the window reloads automatically without dropping back to an error page.
+
+## Updating after a T3 Code update
+
+When the desktop app updates to a new version (check **About T3 Code**), update your fork and publish a new release:
+
+1. **Rebase onto the new T3 release tag** following [Keep your fork up to date](user/custom-frontends.md#keep-your-fork-up-to-date):
+
+   ```sh
+   git fetch upstream --tags
+   git rebase v<T3-version>
+   vp i
+   vp run check
+   ```
+
+2. **Build `apps/web/dist`** (from the repo root):
+
+   ```sh
+   cd apps/web
+   vp build
+   cd ../..
+   ```
+
+3. **Package `board-web.zip` (with `index.html` at the archive root) and `board-web.zip.sha256`** (from the repo root):
+
+   On Windows or macOS:
+
+   ```sh
+   tar -a -cf board-web.zip -C apps/web/dist .
+   ```
+
+   On Linux:
+
+   ```sh
+   (cd apps/web/dist && zip -r ../../../board-web.zip .)
+   ```
+
+   Generate the checksum (works on Windows, macOS, and Linux):
+
+   ```sh
+   node -e "const fs=require('fs'),c=require('crypto');fs.writeFileSync('board-web.zip.sha256',c.createHash('sha256').update(fs.readFileSync('board-web.zip')).digest('hex')+'  board-web.zip\n')"
+   ```
+
+4. **Publish a GitHub release** tagged `board-<T3-version>-<n>` (for example `board-0.1.17-1`):
+
+   ```sh
+   gh release create board-<T3-version>-1 board-web.zip board-web.zip.sha256 --repo <owner>/<repo> --title "board-<T3-version>-1"
+   ```
+
+5. **Update each machine**:
+
+   ```sh
+   node scripts/board/install.mjs --repo <owner>/<repo>
+   ```
+
+If the installed T3 Code desktop app reports a different `serverVersion` in `~/.t3/userdata/server-runtime.json` than the release tag, `install.mjs` prints a warning.
+
+## Going back
+
+To return to the bundled frontend at any time, choose **View → Restore Bundled Frontend** in T3 Code. You can then delete `~/.t3-board/web` if you no longer need it.

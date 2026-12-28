@@ -34,6 +34,7 @@ import { pullRequestPanelContext } from "../pullRequest/pullRequestDetail.logic"
 import { PullRequestDetailGhost } from "../pullRequest/PullRequestGhosts";
 import { PullRequestsUnavailableState } from "../pullRequest/PullRequestsUnavailableState";
 import {
+  loadBoardPanel,
   loadIssueDetailPanel,
   loadPullRequestDetailPanel,
   loadThreadPullRequestsPanel,
@@ -50,6 +51,7 @@ const FilePreviewPanel = lazy(() => import("../files/FilePreviewPanel"));
 const PullRequestDetailPanel = lazy(() => trackRequiredChunkLoad(loadPullRequestDetailPanel));
 const IssueDetailPanel = lazy(() => trackRequiredChunkLoad(loadIssueDetailPanel));
 const ThreadPullRequestsPanel = lazy(() => trackRequiredChunkLoad(loadThreadPullRequestsPanel));
+const BoardPanel = lazy(() => trackRequiredChunkLoad(loadBoardPanel));
 
 type RightPanelTerminalProps = Omit<
   PersistentThreadTerminalPanelProps,
@@ -262,6 +264,29 @@ export function RightPanelSurfaceContent(props: {
       return (
         <Suspense fallback={null}>
           <ThreadPullRequestsPanel threadRef={threadRef} />
+        </Suspense>
+      );
+    case "board":
+      return (
+        <Suspense fallback={null}>
+          <BoardPanel
+            key={`${props.environmentId}:${props.files.projectId ?? ""}`}
+            environmentId={props.environmentId}
+            projectId={props.files.projectId ?? null}
+            capabilityKnown={props.pullRequest.capabilityKnown}
+            issuesSupported={props.issuesSupported}
+            visible={visible}
+            onOpenIssue={(issue) => {
+              useRightPanelStore.getState().openIssue(threadRef, {
+                projectId: issue.projectId,
+                tracker: issue.tracker,
+                host: issue.host,
+                scope: issue.scope,
+                key: issue.key,
+                url: issue.url,
+              });
+            }}
+          />
         </Suspense>
       );
     case "subagents":

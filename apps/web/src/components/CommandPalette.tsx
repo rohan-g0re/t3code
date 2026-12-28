@@ -84,13 +84,14 @@ import {
   PinIcon,
   PinOffIcon,
   PlugIcon,
+  SquareKanbanIcon,
   SquarePenIcon,
   TextSearchIcon,
   UserPlusIcon,
   WorkflowIcon,
 } from "lucide-react";
 import { openThreadFind } from "./chat/threadFindStore";
-import { preloadThreadPullRequestsPanel } from "./chat/rightPanelSurfacePreload";
+import { preloadBoardPanel, preloadThreadPullRequestsPanel } from "./chat/rightPanelSurfacePreload";
 import { dispatchPreviewAction } from "./preview/previewActionBus";
 import { previewBridge } from "./preview/previewBridge";
 import {
@@ -1845,6 +1846,25 @@ function OpenCommandPaletteDialog(props: {
       icon: <PullRequestGlyph.link className={ITEM_ICON_CLASS} />,
       run: async () => {
         useRightPanelStore.getState().open(threadRef, "pull-requests");
+      },
+    });
+  }
+
+  const activeBoardThreadRef = activeThread
+    ? scopeThreadRef(activeThread.environmentId, activeThread.id)
+    : paletteRouteTarget?.kind === "draft" && activeDraftThread?.threadId
+      ? scopeThreadRef(activeDraftThread.environmentId, activeDraftThread.threadId)
+      : null;
+  if (activeBoardThreadRef !== null) {
+    actionItems.push({
+      kind: "action",
+      value: "action:open-thread-board",
+      searchTerms: ["board", "kanban", "issues", "plan", "panel"],
+      title: gt`Open board`,
+      disabled: activeCopyProject === undefined,
+      icon: <SquareKanbanIcon className={ITEM_ICON_CLASS} />,
+      run: async () => {
+        useRightPanelStore.getState().open(activeBoardThreadRef, "board");
       },
     });
   }
@@ -3723,6 +3743,7 @@ function OpenCommandPaletteDialog(props: {
         highlightClearedRef.current = false;
         setHighlightedItemValue(typeof value === "string" ? value : null);
         if (value === "action:open-thread-pull-requests") preloadThreadPullRequestsPanel();
+        if (value === "action:open-thread-board") preloadBoardPanel();
         if (
           (eventDetails.reason === "keyboard" || eventDetails.reason === "pointer") &&
           threadSearchQuery.length > 0
