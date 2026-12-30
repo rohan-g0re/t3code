@@ -549,7 +549,7 @@ export function resolveBoardStatus(
   },
   resolve: MessageResolver = mSource,
 ): {
-  readonly status: "loading" | "ready" | "no-tracker" | "error";
+  readonly status: "loading" | "ready" | "no-tracker" | "no-repository" | "error";
   readonly message: string | null;
   readonly truncated: boolean;
 } {
@@ -577,8 +577,43 @@ export function resolveBoardStatus(
 
   const trackers = mergeTrackers(answers);
   const configuredTrackers = trackers.filter((tracker) => tracker.configured);
+  const bothAnswered = input.openAnswer !== null && input.closedAnswer !== null;
+  const scopesKnown = answers.every((answer) => answer.scopes !== undefined);
+  const projectScopes = answers.flatMap((answer) =>
+    (answer.scopes ?? []).filter((scope) => scope.projectId === input.projectId),
+  );
+  const projectErrors = [
+    ...answers.flatMap((answer) =>
+      answer.errors
+        .filter((error) => error.projectId === input.projectId)
+        .map((error) => error.message),
+    ),
+    ...(input.openError === null ? [] : [input.openError]),
+    ...(input.closedError === null ? [] : [input.closedError]),
+  ];
+  const uniqueErrors = [...new Set(projectErrors)];
+  const errorMessage = uniqueErrors.length > 0 ? uniqueErrors.join(" · ") : null;
+
+  const waitingForOtherInitialAnswer =
+    (input.openAnswer === null && input.openPending) ||
+    (input.closedAnswer === null && input.closedPending);
 
   if (trackers.length === 0 && input.totalCards === 0) {
+    if (waitingForOtherInitialAnswer) {
+      return { status: "loading", message: null, truncated: false };
+    }
+    // The server names a project's repositories even when reading them fails, so an error here is
+    // another tracker's, or a later request's, and does not make a GitHub repository possible.
+    if (bothAnswered && scopesKnown && projectScopes.length === 0) {
+      return {
+        status: "no-repository",
+        message: resolve(msg("This project has no issue tracker.")),
+        truncated: false,
+      };
+    }
+    if (errorMessage !== null) {
+      return { status: "error", message: errorMessage, truncated: false };
+    }
     return {
       status: "no-tracker",
       message: resolve(msg("This project has no issue tracker.")),
@@ -598,22 +633,6 @@ export function resolveBoardStatus(
     };
   }
 
-  const scopesKnown = answers.every((answer) => answer.scopes !== undefined);
-  const projectScopes = answers.flatMap((answer) =>
-    (answer.scopes ?? []).filter((scope) => scope.projectId === input.projectId),
-  );
-  const projectErrors = [
-    ...answers.flatMap((answer) =>
-      answer.errors
-        .filter((error) => error.projectId === input.projectId)
-        .map((error) => error.message),
-    ),
-    ...(input.openError === null ? [] : [input.openError]),
-    ...(input.closedError === null ? [] : [input.closedError]),
-  ];
-  const uniqueErrors = [...new Set(projectErrors)];
-  const errorMessage = uniqueErrors.length > 0 ? uniqueErrors.join(" · ") : null;
-
   if (
     scopesKnown &&
     projectScopes.length === 0 &&
@@ -626,10 +645,6 @@ export function resolveBoardStatus(
       truncated: false,
     };
   }
-
-  const waitingForOtherInitialAnswer =
-    (input.openAnswer === null && input.openPending) ||
-    (input.closedAnswer === null && input.closedPending);
 
   if (input.totalCards === 0 && waitingForOtherInitialAnswer) {
     return { status: "loading", message: null, truncated };

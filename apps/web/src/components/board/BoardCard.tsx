@@ -15,8 +15,12 @@ import {
 } from "../pullRequest/pullRequestPresentation";
 import { Button } from "../ui/button";
 import { Menu, MenuGroup, MenuGroupLabel, MenuItem, MenuPopup, MenuTrigger } from "../ui/menu";
-import { BOARD_COLUMN_IDS, type BoardColumnId } from "./board.logic";
-import type { BoardCard as BoardCardData } from "./useBoard";
+import {
+  BOARD_COLUMN_IDS,
+  type BoardCard as IssueBoardCard,
+  type BoardColumnId,
+} from "./board.logic";
+import type { FileBoardCard, FileCard } from "./fileBoard.logic";
 
 export const BOARD_COLUMN_LABELS: Record<BoardColumnId, string | Msg> = {
   backlog: msg({ context: "kanban board column" })`Backlog`,
@@ -26,11 +30,29 @@ export const BOARD_COLUMN_LABELS: Record<BoardColumnId, string | Msg> = {
   done: msg({ context: "kanban board column" })`Done`,
 };
 
+export type BoardViewCard =
+  | {
+      readonly kind: "issue";
+      readonly key: string;
+      readonly column: BoardColumnId;
+      readonly moving: boolean;
+      readonly displayKey: string;
+      readonly card: IssueBoardCard;
+    }
+  | {
+      readonly kind: "file";
+      readonly key: string;
+      readonly column: BoardColumnId;
+      readonly moving: boolean;
+      readonly displayKey: string;
+      readonly card: FileBoardCard;
+    };
+
 function isStatusLabel(name: string): boolean {
   return name.trim().toLowerCase().startsWith("status:");
 }
 
-function BoardCardContent({
+function IssueCardContent({
   issue,
   reserveMenuSpace,
 }: {
@@ -98,18 +120,68 @@ function BoardCardContent({
   );
 }
 
-export interface BoardCardProps {
-  readonly card: BoardCardData;
-  readonly onOpenIssue: (issue: IssueListEntry) => void;
-  readonly onMove: (card: BoardCardData, to: BoardColumnId) => void;
+function FileCardContent({
+  card,
+  reserveMenuSpace,
+}: {
+  readonly card: FileCard;
+  readonly reserveMenuSpace: boolean;
+}) {
+  const notes = card.notes.trim();
+
+  return (
+    <>
+      <div className={cn("flex min-w-0 items-center gap-1.5", reserveMenuSpace && "pr-6")}>
+        <span className="shrink-0 font-mono text-2xs tabular-nums text-muted-foreground">
+          {`#${card.id}`}
+        </span>
+      </div>
+      <p
+        className="line-clamp-3 min-w-0 wrap-anywhere text-xs font-medium leading-snug text-foreground"
+        dir={textDirection(card.title)}
+      >
+        {card.title}
+      </p>
+      {notes.length > 0 ? (
+        <p
+          className="line-clamp-2 min-w-0 whitespace-pre-line wrap-anywhere text-2xs leading-snug text-muted-foreground"
+          dir={textDirection(notes)}
+        >
+          {notes}
+        </p>
+      ) : null}
+    </>
+  );
 }
 
-function BoardCardImpl({ card, onOpenIssue, onMove }: BoardCardProps) {
+function BoardCardContent({
+  card,
+  reserveMenuSpace,
+}: {
+  readonly card: BoardViewCard;
+  readonly reserveMenuSpace: boolean;
+}) {
+  return card.kind === "issue" ? (
+    <IssueCardContent issue={card.card.issue} reserveMenuSpace={reserveMenuSpace} />
+  ) : (
+    <FileCardContent card={card.card.card} reserveMenuSpace={reserveMenuSpace} />
+  );
+}
+
+export interface BoardCardProps {
+  readonly card: BoardViewCard;
+  readonly canMove: boolean;
+  readonly onOpen: (card: BoardViewCard) => void;
+  readonly onMove: (card: BoardViewCard, to: BoardColumnId) => void;
+}
+
+function BoardCardImpl({ card, canMove, onOpen, onMove }: BoardCardProps) {
   const gt = useGT();
   const resolve = useMessages();
+  const draggable = canMove && !card.moving;
   const { listeners, setNodeRef, setActivatorNodeRef, isDragging } = useDraggable({
     id: card.key,
-    disabled: card.moving,
+    disabled: !draggable,
     data: { card },
   });
   const otherColumns = BOARD_COLUMN_IDS.filter((column) => column !== card.column);
@@ -132,70 +204,72 @@ function BoardCardImpl({ card, onOpenIssue, onMove }: BoardCardProps) {
         ref={setActivatorNodeRef}
         role="button"
         tabIndex={0}
-        onClick={() => onOpenIssue(card.issue)}
+        onClick={() => onOpen(card)}
         onKeyDown={(event) => {
           if (event.key === "Enter" || event.key === " ") {
             event.preventDefault();
-            onOpenIssue(card.issue);
+            onOpen(card);
           }
         }}
         {...listeners}
         className={cn(
           "flex w-full select-none flex-col gap-1.5 rounded-md p-2.5 text-left outline-none",
           "focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-          card.moving ? "cursor-pointer" : "cursor-grab active:cursor-grabbing",
+          draggable ? "cursor-grab active:cursor-grabbing" : "cursor-pointer",
         )}
       >
-        <BoardCardContent issue={card.issue} reserveMenuSpace />
+        <BoardCardContent card={card} reserveMenuSpace={canMove} />
       </div>
-      <div
-        className={cn(
-          "absolute top-1.5 right-1.5 opacity-70 transition-opacity",
-          "group-hover/board-card:opacity-100 group-focus-within/board-card:opacity-100",
-          "has-[[data-popup-open]]:opacity-100 pointer-coarse:opacity-100",
-        )}
-      >
-        <Menu>
-          <MenuTrigger
-            render={
-              <Button
-                variant="ghost-muted"
-                size="icon-micro"
-                disabled={card.moving}
-                aria-label={gt`Move to: ${{ key: card.issue.displayKey }}`}
-              >
-                <MoreHorizontalIcon aria-hidden />
-              </Button>
-            }
-          />
-          <MenuPopup align="end" side="bottom">
-            <MenuGroup>
-              <MenuGroupLabel>
-                <T>Move to</T>
-              </MenuGroupLabel>
-              {otherColumns.map((targetColumn) => (
-                <MenuItem
-                  key={targetColumn}
+      {canMove ? (
+        <div
+          className={cn(
+            "absolute top-1.5 right-1.5 opacity-70 transition-opacity",
+            "group-hover/board-card:opacity-100 group-focus-within/board-card:opacity-100",
+            "has-[[data-popup-open]]:opacity-100 pointer-coarse:opacity-100",
+          )}
+        >
+          <Menu>
+            <MenuTrigger
+              render={
+                <Button
+                  variant="ghost-muted"
+                  size="icon-micro"
                   disabled={card.moving}
-                  onClick={() => onMove(card, targetColumn)}
+                  aria-label={gt`Move to: ${{ key: card.displayKey }}`}
                 >
-                  {resolve(BOARD_COLUMN_LABELS[targetColumn])}
-                </MenuItem>
-              ))}
-            </MenuGroup>
-          </MenuPopup>
-        </Menu>
-      </div>
+                  <MoreHorizontalIcon aria-hidden />
+                </Button>
+              }
+            />
+            <MenuPopup align="end" side="bottom">
+              <MenuGroup>
+                <MenuGroupLabel>
+                  <T>Move to</T>
+                </MenuGroupLabel>
+                {otherColumns.map((targetColumn) => (
+                  <MenuItem
+                    key={targetColumn}
+                    disabled={card.moving}
+                    onClick={() => onMove(card, targetColumn)}
+                  >
+                    {resolve(BOARD_COLUMN_LABELS[targetColumn])}
+                  </MenuItem>
+                ))}
+              </MenuGroup>
+            </MenuPopup>
+          </Menu>
+        </div>
+      ) : null}
     </div>
   );
 }
 
 export const BoardCard = memo(BoardCardImpl);
 
-export function BoardCardOverlay({ card }: { readonly card: BoardCardData }) {
+export function BoardCardOverlay({ card }: { readonly card: BoardViewCard }) {
   return (
     <div className="pointer-events-none flex w-full flex-col gap-1.5 rounded-md border border-border bg-card p-2.5 text-left text-card-foreground shadow-lg ring-1 ring-inset ring-ring/25">
-      <BoardCardContent issue={card.issue} reserveMenuSpace={false} />
+      <BoardCardContent card={card} reserveMenuSpace={false} />
     </div>
   );
 }

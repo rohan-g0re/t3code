@@ -44,7 +44,7 @@ export type { BoardCard };
 
 export interface Board {
   readonly columns: Readonly<Record<BoardColumnId, ReadonlyArray<BoardCard>>>;
-  readonly status: "loading" | "ready" | "no-tracker" | "error";
+  readonly status: "loading" | "ready" | "no-tracker" | "no-repository" | "error";
   readonly message: string | null;
   readonly truncated: boolean;
   readonly refreshing: boolean;

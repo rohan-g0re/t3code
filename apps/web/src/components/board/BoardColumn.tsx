@@ -1,5 +1,4 @@
 import { useDroppable } from "@dnd-kit/core";
-import type { IssueListEntry } from "@t3tools/contracts";
 import { formatCount } from "@t3tools/shared/usageFormat";
 import { part, plural, T, useGT, useMessages } from "gt-react";
 import { PlusIcon } from "lucide-react";
@@ -11,16 +10,16 @@ import { cn } from "~/lib/utils";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import type { BoardColumnId } from "./board.logic";
-import { BOARD_COLUMN_LABELS, BoardCard } from "./BoardCard";
-import type { BoardCard as BoardCardData } from "./useBoard";
+import { BOARD_COLUMN_LABELS, BoardCard, type BoardViewCard } from "./BoardCard";
 
 export interface BoardColumnProps {
   readonly column: BoardColumnId;
-  readonly cards: ReadonlyArray<BoardCardData>;
+  readonly cards: ReadonlyArray<BoardViewCard>;
   readonly canCreate: boolean;
+  readonly canMove: boolean;
   readonly canDrop: boolean;
-  readonly onOpenIssue: (issue: IssueListEntry) => void;
-  readonly onMove: (card: BoardCardData, to: BoardColumnId) => void;
+  readonly onOpenCard: (card: BoardViewCard) => void;
+  readonly onMove: (card: BoardViewCard, to: BoardColumnId) => void;
   readonly onCreate: (
     title: string,
     column: Exclude<BoardColumnId, "done">,
@@ -31,8 +30,9 @@ export function BoardColumn({
   column,
   cards,
   canCreate,
+  canMove,
   canDrop,
-  onOpenIssue,
+  onOpenCard,
   onMove,
   onCreate,
 }: BoardColumnProps) {
@@ -190,7 +190,13 @@ export function BoardColumn({
           </p>
         ) : (
           cards.map((card) => (
-            <BoardCard key={card.key} card={card} onOpenIssue={onOpenIssue} onMove={onMove} />
+            <BoardCard
+              key={card.key}
+              card={card}
+              canMove={canMove}
+              onOpen={onOpenCard}
+              onMove={onMove}
+            />
           ))
         )}
       </div>

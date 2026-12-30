@@ -696,7 +696,7 @@ describe("boardCreateScope and resolveBoardStatus", () => {
     expect(boardCreateScope([answer], PROJECT_B)).toBeNull();
   });
 
-  it("reports no-tracker when no tracker or scope exists, or when tracker is not configured", () => {
+  it("reports no-repository when both listings confirm no GitHub tracker or scope, and no-tracker when unconfigured", () => {
     expect(
       resolveBoardStatus({
         active: true,
@@ -709,7 +709,7 @@ describe("boardCreateScope and resolveBoardStatus", () => {
         closedPending: false,
         totalCards: 0,
       }).status,
-    ).toBe("no-tracker");
+    ).toBe("no-repository");
 
     const unconfigured = resolveBoardStatus({
       active: true,
@@ -741,6 +741,92 @@ describe("boardCreateScope and resolveBoardStatus", () => {
       message: "GitHub authentication is unavailable. Sign in and retry.",
       truncated: false,
     });
+  });
+
+  it("never reports no-repository unless both listings answered with scopes and no GitHub repository", () => {
+    const emptyAnswered = makeListResult({ trackers: [], scopes: [] });
+    const withoutScopes = makeListResult({ trackers: [], scopes: undefined });
+
+    // Still waiting for the closed listing.
+    expect(
+      resolveBoardStatus({
+        active: true,
+        projectId: PROJECT_A,
+        openAnswer: emptyAnswered,
+        closedAnswer: null,
+        openError: null,
+        closedError: null,
+        openPending: false,
+        closedPending: true,
+        totalCards: 0,
+      }).status,
+    ).toBe("loading");
+
+    // One listing failed.
+    expect(
+      resolveBoardStatus({
+        active: true,
+        projectId: PROJECT_A,
+        openAnswer: emptyAnswered,
+        closedAnswer: null,
+        openError: null,
+        closedError: "Network timeout",
+        openPending: false,
+        closedPending: false,
+        totalCards: 0,
+      }).status,
+    ).toBe("error");
+
+    // Older server omitted scopes.
+    expect(
+      resolveBoardStatus({
+        active: true,
+        projectId: PROJECT_A,
+        openAnswer: withoutScopes,
+        closedAnswer: withoutScopes,
+        openError: null,
+        closedError: null,
+        openPending: false,
+        closedPending: false,
+        totalCards: 0,
+      }).status,
+    ).toBe("no-tracker");
+
+    // A GitHub tracker is still present even with empty scopes.
+    expect(
+      resolveBoardStatus({
+        active: true,
+        projectId: PROJECT_A,
+        openAnswer: makeListResult({ scopes: [] }),
+        closedAnswer: makeListResult({ scopes: [] }),
+        openError: null,
+        closedError: null,
+        openPending: false,
+        closedPending: false,
+        totalCards: 0,
+      }).status,
+    ).toBe("no-tracker");
+
+    // Another tracker's failure, or a later request's, does not take the file board away.
+    expect(
+      resolveBoardStatus({
+        active: true,
+        projectId: PROJECT_A,
+        openAnswer: makeListResult({
+          trackers: [],
+          scopes: [],
+          errors: [
+            { projectId: PROJECT_A, projectTitle: "Project A", message: "Linear is unavailable." },
+          ],
+        }),
+        closedAnswer: emptyAnswered,
+        openError: null,
+        closedError: "Network timeout",
+        openPending: false,
+        closedPending: false,
+        totalCards: 0,
+      }).status,
+    ).toBe("no-repository");
   });
 
   it("reports error when project errors occur with no cards, and ready with message when cards exist", () => {

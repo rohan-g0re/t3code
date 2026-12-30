@@ -965,12 +965,12 @@ describe("BoardPanel", () => {
     using env = setup();
 
     env.registry.set(openListAtom, {
-      answers: [[ENVIRONMENT_ID, makeListResult({ trackers: [], scopes: [], entries: [] })]],
+      answers: [[ENVIRONMENT_ID, makeListResult({ trackers: [], scopes: undefined, entries: [] })]],
       error: null,
       isPending: false,
     });
     env.registry.set(closedListAtom, {
-      answers: [[ENVIRONMENT_ID, makeListResult({ trackers: [], scopes: [], entries: [] })]],
+      answers: [[ENVIRONMENT_ID, makeListResult({ trackers: [], scopes: undefined, entries: [] })]],
       error: null,
       isPending: false,
     });

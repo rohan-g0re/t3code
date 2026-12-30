@@ -4,7 +4,12 @@
 
 ## What it is
 
-This fork adds a **Board** surface (shortcut `K`) under **Open a surface** in the right panel. It shows a kanban board of the GitHub issues for the current thread's project.
+This fork adds a **Board** surface (shortcut `K`) under **Open a surface** in the right panel. It shows a kanban board of the current thread's project:
+
+- **Project with a GitHub repository:** the cards are the repository's GitHub issues.
+- **Project without one:** the cards are kept in a file in the project folder, `.t3-board/board.json`. See [Projects without GitHub](#projects-without-github).
+
+There is nothing to choose or set up; the board looks at the project.
 
 Only the web frontend (`apps/web`) changes, so you run the stock T3 Code desktop app and load this build via **View → Use Custom Frontend…**.
 
@@ -12,12 +17,12 @@ Cards support:
 
 - Dragging a card to another column, or moving it from the per-card menu (for keyboard and touch).
 - Adding a card (title only) at the top of Backlog, Todo, Doing, or Review.
-- Clicking a card to open the existing issue panel.
+- Clicking a card to open it: the existing issue panel, or a small editor for cards kept in a file.
 - Refreshing the board on demand.
 
 ## Columns and labels
 
-Every issue appears in exactly one column:
+On a GitHub board, every issue appears in exactly one column:
 
 | Column      | Rule                            |
 | ----------- | ------------------------------- |
@@ -31,14 +36,45 @@ Label matching is case-insensitive. GitHub creates a missing `status:*` label on
 
 ## Cards are real GitHub issues
 
-GitHub is the only data store—there is no local board database or repo mapping, which is how all of your machines stay in sync.
+This section is about projects with a GitHub repository. GitHub is their only data store—there is no local board database or repo mapping, which is how all of your machines stay in sync.
 
 Keep in mind:
 
 - **On a fork, the board shows the fork.** Cards are read from and filed in your own repository (`origin`), never the one it was forked from. The board's header names the repository. GitHub turns issues off in new forks; turn them on in the fork's settings.
-- **Only GitHub.** Linear, Jira and other trackers bound to a project are left out.
+- **Only GitHub.** Linear, Jira and other trackers bound to a project are left out. Without a GitHub repository, such a project gets the file board.
 - **Public repo = public cards.** Creating or moving a card opens, closes, or labels a public GitHub issue.
 - **Shared repo = visible to colleagues.** Anyone with access to the repository sees every card you add, move, or close.
+
+## Projects without GitHub
+
+The cards are kept in `.t3-board/board.json` in the project folder, on the machine that hosts the project. The file is made with the first card. Every T3 Code window connected to that machine shows the same board and reads the file again every few seconds.
+
+```json
+{
+  "version": 1,
+  "nextId": 2,
+  "cards": [
+    {
+      "id": 1,
+      "title": "Write the outline",
+      "notes": "",
+      "column": "todo",
+      "createdAt": "2026-01-01T09:00:00.000Z",
+      "updatedAt": "2026-01-01T09:00:00.000Z"
+    }
+  ]
+}
+```
+
+`column` is `backlog`, `todo`, `doing`, `review` or `done`. Agents and people may edit the file too: give a new card the number in `nextId` and raise `nextId` by 1. The file says this itself, under `about`.
+
+Keep in mind:
+
+- **The machine that hosts the project has to be on** and connected.
+- **One board per project folder.** The same project on two machines has two boards, unless the folder itself is shared or the file is committed to a repository both use.
+- **A file that cannot be read is never written over.** The board says what is wrong with it; correct the file and the board comes back.
+- **Two changes in the same moment** from two windows, or a window and an agent, can cost one of them. There is no lock on the file.
+- **Adding a GitHub repository later** switches the board to its issues. The cards stay in the file and are not moved.
 
 ## Installing on a machine
 
