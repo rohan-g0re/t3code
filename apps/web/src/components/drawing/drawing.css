@@ -1,0 +1,24 @@
+/* Excalidraw sizes its phone toolbar by the window. Here it has to fit a narrow panel. */
+[data-drawing-canvas] .excalidraw--mobile .App-toolbar-container {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+[data-drawing-canvas] .excalidraw--mobile .App-toolbar--mobile {
+  width: fit-content;
+  max-width: 100%;
+}
+
+[data-drawing-canvas] .excalidraw--mobile .App-toolbar--mobile .Stack_horizontal {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0;
+}
+
+[data-drawing-canvas] .excalidraw--mobile .App-toolbar--mobile .ToolIcon__icon,
+[data-drawing-canvas] .excalidraw--mobile .App-toolbar--mobile .App-toolbar__extra-tools-trigger {
+  width: 1.75rem;
+  height: 1.75rem;
+}

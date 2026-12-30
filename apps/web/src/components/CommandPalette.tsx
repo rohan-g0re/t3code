@@ -84,6 +84,7 @@ import {
   PinIcon,
   PinOffIcon,
   PlugIcon,
+  PencilRulerIcon,
   SquareKanbanIcon,
   SquarePenIcon,
   TextSearchIcon,
@@ -91,7 +92,11 @@ import {
   WorkflowIcon,
 } from "lucide-react";
 import { openThreadFind } from "./chat/threadFindStore";
-import { preloadBoardPanel, preloadThreadPullRequestsPanel } from "./chat/rightPanelSurfacePreload";
+import {
+  preloadBoardPanel,
+  preloadDrawingPanel,
+  preloadThreadPullRequestsPanel,
+} from "./chat/rightPanelSurfacePreload";
 import { dispatchPreviewAction } from "./preview/previewActionBus";
 import { previewBridge } from "./preview/previewBridge";
 import {
@@ -1865,6 +1870,17 @@ function OpenCommandPaletteDialog(props: {
       icon: <SquareKanbanIcon className={ITEM_ICON_CLASS} />,
       run: async () => {
         useRightPanelStore.getState().open(activeBoardThreadRef, "board");
+      },
+    });
+    actionItems.push({
+      kind: "action",
+      value: "action:open-thread-drawing",
+      searchTerms: ["drawing", "draw", "excalidraw", "sketch", "whiteboard", "diagram", "panel"],
+      title: gt`Open drawing`,
+      disabled: activeCopyProject === undefined,
+      icon: <PencilRulerIcon className={ITEM_ICON_CLASS} />,
+      run: async () => {
+        useRightPanelStore.getState().open(activeBoardThreadRef, "drawing");
       },
     });
   }
@@ -3744,6 +3760,7 @@ function OpenCommandPaletteDialog(props: {
         setHighlightedItemValue(typeof value === "string" ? value : null);
         if (value === "action:open-thread-pull-requests") preloadThreadPullRequestsPanel();
         if (value === "action:open-thread-board") preloadBoardPanel();
+        if (value === "action:open-thread-drawing") preloadDrawingPanel();
         if (
           (eventDetails.reason === "keyboard" || eventDetails.reason === "pointer") &&
           threadSearchQuery.length > 0

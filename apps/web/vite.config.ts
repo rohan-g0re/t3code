@@ -1,3 +1,5 @@
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- the build copies font files from a package.
+import * as NodeFS from "node:fs";
 import * as NodeZlib from "node:zlib";
 
 import react from "@vitejs/plugin-react";
@@ -400,6 +402,35 @@ function bootstrapTitlePlugin(): Plugin {
   };
 }
 
+// Excalidraw looks its fonts up by name under EXCALIDRAW_ASSET_PATH and otherwise asks a CDN, which
+// the desktop app blocks. The Chinese hand-drawn font alone is 13 MB, so it stays out.
+function excalidrawFontsPlugin(): Plugin {
+  const fonts = `${import.meta.dirname}/node_modules/@excalidraw/excalidraw/dist/prod/fonts`;
+  return {
+    name: "t3code:excalidraw-fonts",
+    configureServer(server) {
+      server.middlewares.use("/excalidraw/fonts", (request, response, next) => {
+        const name = /^\/(\w+\/[\w-]+\.woff2)$/.exec(request.url ?? "")?.[1];
+        if (name === undefined || !NodeFS.existsSync(`${fonts}/${name}`)) return next();
+        response.setHeader("Content-Type", "font/woff2");
+        response.end(NodeFS.readFileSync(`${fonts}/${name}`));
+      });
+    },
+    generateBundle() {
+      for (const family of NodeFS.readdirSync(fonts)) {
+        if (family === "Xiaolai") continue;
+        for (const file of NodeFS.readdirSync(`${fonts}/${family}`)) {
+          this.emitFile({
+            type: "asset",
+            fileName: `excalidraw/fonts/${family}/${file}`,
+            source: NodeFS.readFileSync(`${fonts}/${family}/${file}`),
+          });
+        }
+      }
+    },
+  };
+}
+
 // Allow Tailnet hosts for sharing; Tailscale-controlled DNS prevents attacker rebinding.
 const configuredAllowedHosts = (process.env.T3CODE_DEV_ALLOWED_HOSTS ?? "")
   .split(",")
@@ -427,6 +458,7 @@ export default defineConfig(({ command, mode }) => {
       chunkCycleGuardPlugin(),
       dropUnreferencedAssetsPlugin(),
       wholeCjkFontsOnlyPlugin(),
+      excalidrawFontsPlugin(),
       builtDev
         ? undefined
         : thirdPartyLicensesPlugin({

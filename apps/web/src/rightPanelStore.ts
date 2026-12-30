@@ -29,6 +29,7 @@ const RIGHT_PANEL_KINDS = [
   "pull-request",
   "pull-requests",
   "board",
+  "drawing",
   "subagents",
   "issue",
   "thread",
@@ -94,6 +95,7 @@ export type RightPanelSurface =
     }
   | { id: "pull-requests"; kind: "pull-requests" }
   | { id: "board"; kind: "board" }
+  | { id: "drawing"; kind: "drawing" }
   | { id: "subagents"; kind: "subagents" }
   /**
    * An issue opened in the issues list's shared panel, or beside a thread. Like `pull-request`,
@@ -145,7 +147,7 @@ export function decodeThreadSurface(surface: object): ThreadSurface | null {
 }
 
 const RIGHT_PANEL_STORAGE_KEY = "t3code:right-panel-state:v2";
-// Upstream's 17, set apart so the stock app migrates this state, which drops the board tab it lacks.
+// Upstream's 17, set apart so the stock app migrates this state, which drops the board and drawing tabs it lacks.
 const RIGHT_PANEL_STORAGE_VERSION = 1701;
 
 export const PULL_REQUESTS_PANEL_REF = scopeThreadRef(
@@ -364,6 +366,8 @@ const singletonSurface = (
       return { id: "pull-requests", kind };
     case "board":
       return { id: "board", kind };
+    case "drawing":
+      return { id: "drawing", kind };
     case "subagents":
       return { id: "subagents", kind };
     case "device":

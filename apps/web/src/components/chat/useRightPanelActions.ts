@@ -193,6 +193,11 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
     useRightPanelStore.getState().open(activeThreadRef, "board");
   };
   const addBoardSurfaceStable = useStableCallback(addBoardSurface);
+  const addDrawingSurface = () => {
+    if (!activeThreadRef || !activeProject) return;
+    useRightPanelStore.getState().open(activeThreadRef, "drawing");
+  };
+  const addDrawingSurfaceStable = useStableCallback(addDrawingSurface);
   const addSubagentsSurface = () => {
     if (!activeThreadRef || !subagentsSurfaceAvailable) return;
     useRightPanelStore.getState().open(activeThreadRef, "subagents");
@@ -387,6 +392,7 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
     addBoardSurfaceStable,
     addDeviceSurfaceStable,
     addDiffSurfaceStable,
+    addDrawingSurfaceStable,
     addFilesSurfaceStable,
     addPullRequestSurfaceStable,
     addPullRequestsSurfaceStable,

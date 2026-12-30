@@ -1,17 +1,10 @@
 import { RegistryContext } from "@effect/atom-react";
-import {
-  executeAtomQuery,
-  runAtomCommand,
-  squashAtomCommandFailure,
-} from "@t3tools/client-runtime/state/runtime";
 import { AuthFilesystemWriteScope, type EnvironmentId } from "@t3tools/contracts";
 import { msg, useMessages } from "gt-react";
 import { useContext, useEffect, useEffectEvent, useState } from "react";
 
-import { projectEnvironment } from "~/state/projects";
 import { useEnvironmentScope } from "~/state/session";
 
-import { readableFailure } from "../pullRequest/pullRequestDetail.logic";
 import type { BoardColumnId } from "./board.logic";
 import {
   FILE_BOARD_PATH,
@@ -29,6 +22,7 @@ import {
   useFileBoardStore,
   type FileBoardIO,
 } from "./fileBoardStore";
+import { createProjectFileIO } from "./projectFileIO";
 
 export type { FileBoardCard };
 
@@ -52,8 +46,6 @@ export interface FileBoard {
 }
 
 const FILE_BOARD_POLL_MS = 5_000;
-// Longer than the server's own limit for reading a file.
-const FILE_BOARD_READ_TIMEOUT_MS = 12_000;
 const EMPTY_DOCUMENT = emptyFileBoardDocument();
 
 export function useFileBoard(input: {
@@ -77,72 +69,14 @@ export function useFileBoard(input: {
   }>({ scopeKey, count: 0 });
   const refreshing = manualRefresh.scopeKey === scopeKey && manualRefresh.count > 0;
 
-  const createIO = (): FileBoardIO => {
-    const readAtom = projectEnvironment.readFile({
+  const createIO = (): FileBoardIO =>
+    createProjectFileIO({
+      registry,
       environmentId,
-      input: {
-        cwd: workspaceRoot,
-        relativePath: FILE_BOARD_PATH,
-        allowMissing: true,
-      },
-    });
-    return {
-      read: async ({ refresh }) => {
-        // While the environment reconnects a read waits for as long as that takes, and would keep
-        // the card dialog and every later change waiting with it.
-        const signal = AbortSignal.timeout(FILE_BOARD_READ_TIMEOUT_MS);
-        const result = await executeAtomQuery(registry, readAtom, {
-          refresh,
-          reportFailure: false,
-          signal,
-        });
-        if (result._tag === "Failure" && signal.aborted) {
-          return {
-            ok: false,
-            message: messages(
-              msg("The machine that hosts this project is not answering. Try again."),
-            ),
-          };
-        }
-        if (result._tag === "Failure") {
-          return {
-            ok: false,
-            message: readableFailure(
-              squashAtomCommandFailure(result),
-              messages(msg("Could not read the board file.")),
-            ),
-          };
-        }
-        return { ok: true, file: result.value };
-      },
-      write: async (contents) => {
-        const result = await runAtomCommand(
-          registry,
-          projectEnvironment.writeFile,
-          {
-            environmentId,
-            input: {
-              cwd: workspaceRoot,
-              relativePath: FILE_BOARD_PATH,
-              contents,
-            },
-          },
-          { reportFailure: false },
-        );
-        if (result._tag === "Failure") {
-          return {
-            ok: false,
-            message: readableFailure(
-              squashAtomCommandFailure(result),
-              messages(msg("Could not save the board file.")),
-            ),
-          };
-        }
-        return { ok: true };
-      },
+      workspaceRoot,
+      path: FILE_BOARD_PATH,
       resolve: messages,
-    };
-  };
+    });
 
   const runLoad = useEffectEvent((mode: "initial" | "background") => {
     void loadFileBoard(scopeKey, createIO(), { mode });

@@ -21,6 +21,11 @@ export const loadBoardPanel = () =>
     default: module.BoardPanel,
   }));
 
+export const loadDrawingPanel = () =>
+  import("../drawing/DrawingPanel").then((module) => ({
+    default: module.DrawingPanel,
+  }));
+
 export function preloadPullRequestDetailPanel(): void {
   preloadChunk(loadPullRequestDetailPanel);
 }
@@ -37,6 +42,10 @@ export function preloadBoardPanel(): void {
   preloadChunk(loadBoardPanel);
 }
 
+export function preloadDrawingPanel(): void {
+  preloadChunk(loadDrawingPanel);
+}
+
 export function preloadRightPanelSurface(kind: RightPanelSurface["kind"]): void {
   switch (kind) {
     case "pull-request":
@@ -50,6 +59,9 @@ export function preloadRightPanelSurface(kind: RightPanelSurface["kind"]): void 
       return;
     case "board":
       preloadBoardPanel();
+      return;
+    case "drawing":
+      preloadDrawingPanel();
       return;
     default:
       return;

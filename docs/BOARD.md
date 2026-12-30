@@ -11,6 +11,8 @@ This fork adds a **Board** surface (shortcut `K`) under **Open a surface** in th
 
 There is nothing to choose or set up; the board looks at the project.
 
+It also adds a **Drawing** surface (shortcut `X`): an [Excalidraw](https://github.com/excalidraw/excalidraw) canvas for each project. See [Drawings](#drawings).
+
 Only the web frontend (`apps/web`) changes, so you run the stock T3 Code desktop app and load this build via **View → Use Custom Frontend…**.
 
 Cards support:
@@ -75,6 +77,26 @@ Keep in mind:
 - **A file that cannot be read is never written over.** The board says what is wrong with it; correct the file and the board comes back.
 - **Two changes in the same moment** from two windows, or a window and an agent, can cost one of them. There is no lock on the file.
 - **Adding a GitHub repository later** switches the board to its issues. The cards stay in the file and are not moved.
+
+## Drawings
+
+**Drawing** opens the Excalidraw editor inside T3 Code. It does not use excalidraw.com. Each drawing is a normal `.excalidraw` file in the project folder, on the machine that hosts the project:
+
+- Every project begins with its own drawing, `.t3-board/drawings/main.excalidraw`. The file is made with the first stroke.
+- The menu at the top of the panel makes more drawings and opens any other `.excalidraw` file of the project.
+- Every chat has its own canvas, so drawings of several projects can be open at the same time. Two windows on the same drawing get each other's shapes within a few seconds.
+- Changes save by themselves about a second after the last stroke.
+- Agents can read and edit the file. What they add appears on the open canvas within a few seconds.
+
+Keep in mind:
+
+- **The machine that hosts the project has to be on** and connected.
+- **One set of drawings per project folder.** As with the file board, the same project on two machines has two sets.
+- **A file that cannot be read is never written over.** The panel says what is wrong with it.
+- **Up to 1 MB per drawing.** Large pictures are made smaller when they are pasted.
+- **Rename or delete a drawing in the project folder.** The panel cannot do it.
+- **Not in a chat popped out into its own window.** Excalidraw works only in the main window.
+- **Excalidraw's hand-drawn Chinese font is left out**, because it is 13 MB. Chinese text shows in a system font.
 
 ## Installing on a machine
 

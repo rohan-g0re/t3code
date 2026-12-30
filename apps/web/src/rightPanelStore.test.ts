@@ -1071,57 +1071,64 @@ describe("rightPanelStore", () => {
     ]);
   });
 
-  it("persists, decodes, and reopens the board singleton surface", async () => {
-    const store = useRightPanelStore.getState();
-    store.open(refA, "board");
-    expect(selectThreadRightPanelState(useRightPanelStore.getState().byThreadKey, refA)).toEqual({
-      isOpen: true,
-      activeSurfaceId: "board",
-      surfaces: [{ id: "board", kind: "board" }],
-    });
+  it.each(["board", "drawing"] as const)(
+    "persists, decodes, and reopens the %s singleton surface",
+    async (kind) => {
+      const store = useRightPanelStore.getState();
+      store.open(refA, kind);
+      expect(selectThreadRightPanelState(useRightPanelStore.getState().byThreadKey, refA)).toEqual({
+        isOpen: true,
+        activeSurfaceId: kind,
+        surfaces: [{ id: kind, kind }],
+      });
 
-    await reloadRightPanelStore();
-    expect(selectActiveRightPanelSurface(useRightPanelStore.getState().byThreadKey, refA)).toEqual({
-      id: "board",
-      kind: "board",
-    });
+      await reloadRightPanelStore();
+      expect(
+        selectActiveRightPanelSurface(useRightPanelStore.getState().byThreadKey, refA),
+      ).toEqual({
+        id: kind,
+        kind,
+      });
 
-    const migrated = migratePersistedRightPanelState({
-      byThreadKey: {
-        "env-1:thread-A": {
-          isOpen: true,
-          activeSurfaceId: "board",
-          surfaces: [{ id: "board", kind: "board" }],
+      const migrated = migratePersistedRightPanelState({
+        byThreadKey: {
+          "env-1:thread-A": {
+            isOpen: true,
+            activeSurfaceId: kind,
+            surfaces: [{ id: kind, kind }],
+          },
         },
-      },
-    });
-    expect(selectThreadRightPanelState(migrated.byThreadKey, refA)).toEqual({
-      isOpen: true,
-      activeSurfaceId: "board",
-      surfaces: [{ id: "board", kind: "board" }],
-    });
+      });
+      expect(selectThreadRightPanelState(migrated.byThreadKey, refA)).toEqual({
+        isOpen: true,
+        activeSurfaceId: kind,
+        surfaces: [{ id: kind, kind }],
+      });
 
-    store.closeSurface(refA, "board");
-    expect(selectActiveRightPanel(useRightPanelStore.getState().byThreadKey, refA)).toBeNull();
-    const { storage, name } = useClosedViewStore.persist.getOptions();
-    const savedClosed = await storage!.getItem(name!);
-    await storage!.setItem(name!, { ...savedClosed!, version: 0 });
-    await useClosedViewStore.persist.rehydrate();
-    const [closedEntry] = useClosedViewStore.getState().entries;
-    expect(closedEntry).toMatchObject({
-      kind: "panel-tab",
-      threadRef: refA,
-      surface: { id: "board", kind: "board" },
-    });
+      store.closeSurface(refA, kind);
+      expect(selectActiveRightPanel(useRightPanelStore.getState().byThreadKey, refA)).toBeNull();
+      const { storage, name } = useClosedViewStore.persist.getOptions();
+      const savedClosed = await storage!.getItem(name!);
+      await storage!.setItem(name!, { ...savedClosed!, version: 0 });
+      await useClosedViewStore.persist.rehydrate();
+      const [closedEntry] = useClosedViewStore.getState().entries;
+      expect(closedEntry).toMatchObject({
+        kind: "panel-tab",
+        threadRef: refA,
+        surface: { id: kind, kind },
+      });
 
-    const reopened = await reopenClosedView(closedEntry!, {
-      openPreview: vi.fn(),
-      workspaceAvailable: true,
-    });
-    expect(reopened).toBe(true);
-    expect(selectActiveRightPanelSurface(useRightPanelStore.getState().byThreadKey, refA)).toEqual({
-      id: "board",
-      kind: "board",
-    });
-  });
+      const reopened = await reopenClosedView(closedEntry!, {
+        openPreview: vi.fn(),
+        workspaceAvailable: true,
+      });
+      expect(reopened).toBe(true);
+      expect(
+        selectActiveRightPanelSurface(useRightPanelStore.getState().byThreadKey, refA),
+      ).toEqual({
+        id: kind,
+        kind,
+      });
+    },
+  );
 });

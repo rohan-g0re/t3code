@@ -35,6 +35,7 @@ import { PullRequestDetailGhost } from "../pullRequest/PullRequestGhosts";
 import { PullRequestsUnavailableState } from "../pullRequest/PullRequestsUnavailableState";
 import {
   loadBoardPanel,
+  loadDrawingPanel,
   loadIssueDetailPanel,
   loadPullRequestDetailPanel,
   loadThreadPullRequestsPanel,
@@ -52,6 +53,7 @@ const PullRequestDetailPanel = lazy(() => trackRequiredChunkLoad(loadPullRequest
 const IssueDetailPanel = lazy(() => trackRequiredChunkLoad(loadIssueDetailPanel));
 const ThreadPullRequestsPanel = lazy(() => trackRequiredChunkLoad(loadThreadPullRequestsPanel));
 const BoardPanel = lazy(() => trackRequiredChunkLoad(loadBoardPanel));
+const DrawingPanel = lazy(() => trackRequiredChunkLoad(loadDrawingPanel));
 
 type RightPanelTerminalProps = Omit<
   PersistentThreadTerminalPanelProps,
@@ -286,6 +288,18 @@ export function RightPanelSurfaceContent(props: {
                 url: issue.url,
               });
             }}
+          />
+        </Suspense>
+      );
+    case "drawing":
+      return (
+        <Suspense fallback={null}>
+          <DrawingPanel
+            key={`${scopedThreadKey(threadRef)}:${props.files.projectId ?? ""}`}
+            environmentId={props.environmentId}
+            projectId={props.files.projectId ?? null}
+            threadKey={scopedThreadKey(threadRef)}
+            visible={visible && props.activeSurfaceId === surface.id}
           />
         </Suspense>
       );

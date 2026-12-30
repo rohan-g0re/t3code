@@ -3,6 +3,7 @@ import { mSource, msg, T, useGT, useMessages } from "gt-react";
 import { contextMenuSourceOf } from "../contextMenuSource";
 import {
   preloadBoardPanel,
+  preloadDrawingPanel,
   preloadPullRequestDetailPanel,
   preloadRightPanelSurface,
   preloadThreadPullRequestsPanel,
@@ -55,6 +56,7 @@ import {
   Files,
   Globe2,
   MessagesSquare,
+  PencilRuler,
   Plus,
   SquareKanban,
   TerminalSquare,
@@ -186,6 +188,8 @@ export interface RightPanelTabsProps {
   onAddPullRequests: () => void;
   /** Absent where the board is not offered (e.g. non-thread pages). */
   onAddBoard?: (() => void) | undefined;
+  /** Absent where drawing is not offered. */
+  onAddDrawing?: (() => void) | undefined;
   onAddDevice: () => void;
   /** Absent where subagents are not offered (e.g. non-thread pages). */
   onAddSubagents?: (() => void) | undefined;
@@ -198,6 +202,7 @@ export interface RightPanelTabsProps {
   pullRequestAvailable: boolean;
   pullRequestsAvailable: boolean;
   boardAvailable?: boolean;
+  drawingAvailable?: boolean;
   deviceAvailable: boolean;
   subagentsAvailable?: boolean;
   subagentsStatus?: "approval" | "user_input" | "running" | null | undefined;
@@ -230,6 +235,7 @@ const SURFACE_DISABLED_REASONS = {
   pullRequest: msg("This thread's branch has no pull request yet."),
   pullRequests: msg("This thread has no linked items."),
   board: msg("Board is only available when a project is open."),
+  drawing: msg("Drawing is only available when a project is open."),
   device: msg("Devices are only available from a thread."),
   subagents: msg("This thread has no subagents yet."),
   sideChat: msg("Side chats start after the first message."),
@@ -258,6 +264,7 @@ const SURFACE_UNAVAILABLE_HINTS = {
   pullRequest: msg("No pull request on this branch yet."),
   pullRequests: msg("No linked items available."),
   board: msg("Available when a project is open."),
+  drawing: msg("Available when a project is open."),
   device: msg("Available from a thread."),
   subagents: msg("No subagents in this thread yet."),
   sideChat: msg("Available after the first message."),
@@ -385,6 +392,8 @@ function RightPanelEmptyState(props: {
   onAddPullRequests: () => void;
   /** Absent where the board is not offered. */
   onAddBoard?: (() => void) | undefined;
+  /** Absent where drawing is not offered. */
+  onAddDrawing?: (() => void) | undefined;
   onAddDevice: () => void;
   /** Absent where subagents are not offered. */
   onAddSubagents?: (() => void) | undefined;
@@ -397,6 +406,7 @@ function RightPanelEmptyState(props: {
   pullRequestAvailable: boolean;
   pullRequestsAvailable: boolean;
   boardAvailable: boolean;
+  drawingAvailable: boolean;
   deviceAvailable: boolean;
   subagentsAvailable: boolean;
   sideChatAvailable: boolean;
@@ -461,13 +471,27 @@ function RightPanelEmptyState(props: {
       ? [
           {
             label: msg("Board"),
-            description: msg("Plan this project's GitHub issues on a kanban board."),
+            description: msg("Plan this project's work on a kanban board."),
             icon: SquareKanban,
             shortcut: "K",
             available: props.boardAvailable,
             disabledReason: messages(SURFACE_UNAVAILABLE_HINTS.board),
             onPreload: preloadBoardPanel,
             onClick: props.onAddBoard,
+          },
+        ]
+      : []),
+    ...(props.onAddDrawing
+      ? [
+          {
+            label: msg("Drawing"),
+            description: msg("Sketch on this project's own Excalidraw canvas."),
+            icon: PencilRuler,
+            shortcut: "X",
+            available: props.drawingAvailable,
+            disabledReason: messages(SURFACE_UNAVAILABLE_HINTS.drawing),
+            onPreload: preloadDrawingPanel,
+            onClick: props.onAddDrawing,
           },
         ]
       : []),
@@ -707,6 +731,8 @@ function surfaceTitle(
       return resolve(msg("Linked items"));
     case "board":
       return resolve(msg("Board"));
+    case "drawing":
+      return resolve(msg("Drawing"));
     case "subagents":
       return resolve(msg("Subagents"));
     case "issue":
@@ -813,6 +839,8 @@ function SurfaceIcon({
       return <PullRequestGlyph.link className="size-3 shrink-0" />;
     case "board":
       return <SquareKanban className="size-3 shrink-0" />;
+    case "drawing":
+      return <PencilRuler className="size-3 shrink-0" />;
     case "subagents":
       return (
         <>
@@ -1454,6 +1482,19 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
           },
         ]
       : []),
+    ...(props.onAddDrawing
+      ? [
+          {
+            label: msg("Drawing"),
+            icon: PencilRuler,
+            shortcut: "X",
+            available: props.drawingAvailable === true,
+            disabledReason: messages(SURFACE_DISABLED_REASONS.drawing),
+            onPreload: preloadDrawingPanel,
+            onClick: props.onAddDrawing,
+          },
+        ]
+      : []),
     {
       label: msg("Device"),
       icon: Smartphone,
@@ -2031,6 +2072,7 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
             onAddPullRequest={props.onAddPullRequest}
             onAddPullRequests={props.onAddPullRequests}
             onAddBoard={props.onAddBoard}
+            onAddDrawing={props.onAddDrawing}
             onAddDevice={props.onAddDevice}
             onAddSubagents={props.onAddSubagents}
             onAddSideChat={props.onAddSideChat}
@@ -2041,6 +2083,7 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
             pullRequestAvailable={props.pullRequestAvailable}
             pullRequestsAvailable={props.pullRequestsAvailable}
             boardAvailable={props.boardAvailable === true}
+            drawingAvailable={props.drawingAvailable === true}
             deviceAvailable={props.deviceAvailable}
             subagentsAvailable={props.subagentsAvailable === true}
             sideChatAvailable={props.sideChatAvailable === true}
